@@ -63,72 +63,71 @@ The diagram below illustrates the complete 3-Tier topology built with official A
 ---
 
 ### Architecture Flow Diagram
-
-```mermaid
+```
 flowchart TD
-    subgraph ClientLayer["🌐 Client / Edge Layer"]
-        User(["👤 Web Users"])
-        R53["🧭 Amazon Route 53<br><code>wordpress.kunalcloud.shop</code>"]
-        ACM["🔒 AWS Certificate Manager (ACM)<br><code>*.kunalcloud.shop (SSL/TLS)</code>"]
+
+    subgraph ClientLayer["Client / Edge Layer"]
+        User["Web Users"]
+        R53["Amazon Route 53<br>wordpress.kunalcloud.shop"]
+        ACM["AWS Certificate Manager ACM<br>SSL TLS Certificate"]
     end
 
-    subgraph AWSCloud["☁️ AWS Cloud — Region: ap-south-1 (Mumbai)"]
-        subgraph VPC["🌐 Amazon VPC (10.0.0.0/16)"]
-            IGW["🚪 Internet Gateway (IGW)"]
+    subgraph AWSCloud["AWS Cloud - Region ap-south-1 Mumbai"]
 
-            subgraph PublicSubnets["🟢 Tier 1: Public Subnets (AZ-a, AZ-b)"]
-                ALB["⚖️ Application Load Balancer<br><code>wordpress-load-balancer</code><br>Port 80 (Redirect) & Port 443 (HTTPS)"]
+        subgraph VPC["Amazon VPC 10.0.0.0/16"]
+            IGW["Internet Gateway"]
+
+            subgraph PublicSubnets["Tier 1 - Public Subnets"]
+                ALB["Application Load Balancer<br>HTTP 80 / HTTPS 443"]
             end
 
-            subgraph PrivateAppSubnets["🟡 Tier 2: Private Application Subnets (AZ-a, AZ-b, AZ-c)"]
-                TG["🎯 Target Group<br><code>wordpress-target-group</code><br>Health Check: / HTTP 200"]
-                ASG["⚙️ Auto Scaling Group<br><code>wordpress-autoscaling</code> (Min: 1, Desired: 2, Max: 3)"]
-                EC2_1["💻 EC2 Instance 1<br>Apache HTTPD + PHP + WordPress"]
-                EC2_2["💻 EC2 Instance 2<br>Apache HTTPD + PHP + WordPress"]
-                NAT["🔄 NAT Gateway / Outbound Routing"]
+            subgraph PrivateAppSubnets["Tier 2 - Private Application Subnets"]
+                TG["Target Group<br>HTTP 80<br>Health Check"]
+                ASG["Auto Scaling Group<br>Min 1 - Desired 2 - Max 3"]
+                EC2_1["EC2 Instance 1<br>Apache HTTPD PHP WordPress"]
+                EC2_2["EC2 Instance 2<br>Apache HTTPD PHP WordPress"]
+                NAT["NAT Gateway"]
             end
 
-            subgraph PrivateDBSubnets["🔴 Tier 3: Isolated DB Subnets (AZ-a, AZ-b)"]
-                RDS[("🗄️ Amazon RDS MySQL 8.4<br><code>wordpress-db-instance</code><br>Port 3306 (Private Only)")]
+            subgraph PrivateDBSubnets["Tier 3 - Private Database Subnets"]
+                RDS[("Amazon RDS MySQL 8.4<br>wordpress-db-instance<br>Port 3306")]
             end
         end
 
-        subgraph Monitoring["📊 Observability & Alerting"]
-            CW["📈 Amazon CloudWatch<br>Logs & Metrics"]
-            SNS["🔔 Amazon SNS<br>Notification Topic"]
+        subgraph Monitoring["Observability and Alerting"]
+            CW["Amazon CloudWatch<br>Logs and Metrics"]
+            SNS["Amazon SNS<br>Notification Topic"]
         end
     end
 
-    %% Client Ingress Flow
-    User -->|DNS Lookup: wordpress.kunalcloud.shop| R53
-    R53 -->|Alias to ALB DNS| ALB
-    ACM -.->|Provides SSL Certificate| ALB
-    User -->|HTTPS Request (Port 443)| IGW
-    IGW --> ALB
+    User -->|DNS Lookup| R53
+    R53 -->|Alias Record| ALB
+    User -->|HTTPS Port 443| IGW
+    IGW -->|Internet Traffic| ALB
+    ACM -.->|SSL Certificate| ALB
 
-    %% Tier 1 to Tier 2
-    ALB -->|Forward via Target Group| TG
+    ALB -->|Forward Traffic| TG
     TG --> EC2_1
     TG --> EC2_2
-    ASG -->|Manages Capacity| EC2_1
-    ASG -->|Manages Capacity| EC2_2
-    EC2_1 -.->|Outbound Package Updates| NAT
-    EC2_2 -.->|Outbound Package Updates| NAT
-    NAT --> IGW
 
-    %% Tier 2 to Tier 3
-    EC2_1 ==>|Encrypted SQL Query (Port 3306)| RDS
-    EC2_2 ==>|Encrypted SQL Query (Port 3306)| RDS
+    ASG -->|Manage Capacity| EC2_1
+    ASG -->|Manage Capacity| EC2_2
 
-    %% Monitoring Flow
-    EC2_1 -.->|System & Access Logs| CW
-    EC2_2 -.->|System & Access Logs| CW
-    RDS -.->|Error & Query Logs| CW
-    ALB -.->|Health & Request Metrics| CW
-    CW -->|Trigger Alarm on Threshold| SNS
-    SNS -->|Send Alert Email/SMS| User
+    EC2_1 -.->|Outbound Internet| NAT
+    EC2_2 -.->|Outbound Internet| NAT
+    NAT -->|Internet Access| IGW
+
+    EC2_1 -->|MySQL Port 3306| RDS
+    EC2_2 -->|MySQL Port 3306| RDS
+
+    EC2_1 -.->|System Logs| CW
+    EC2_2 -.->|System Logs| CW
+    RDS -.->|Database Logs| CW
+    ALB -.->|Health Metrics| CW
+
+    CW -->|CloudWatch Alarm| SNS
+    SNS -->|Email Notification| User
 ```
-
 ---
 
 ## 🏛 3-Tier Architecture Breakdown
