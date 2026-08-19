@@ -63,7 +63,8 @@ The diagram below illustrates the complete 3-Tier topology built with official A
 ---
 
 ### Architecture Flow Diagram
-```
+
+```mermaid
 flowchart TD
 
     subgraph ClientLayer["Client / Edge Layer"]
